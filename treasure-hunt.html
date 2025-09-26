@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>神秘寻宝之旅</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        treasure: {
+                            gold: '#D4AF37',
+                            brown: '#8B4513',
+                            dark: '#2C3E50',
+                            light: '#ECF0F1'
+                        }
+                    },
+                    fontFamily: {
+                        adventure: ['"MedievalSharp"', 'cursive', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-shadow {
+                text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            }
+            .animate-float {
+                animation: float 3s ease-in-out infinite;
+            }
+            .animate-pulse-slow {
+                animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            }
+            .animate-fade-in {
+                animation: fadeIn 1s ease-in forwards;
+            }
+            .animate-slide-up {
+                animation: slideUp 0.8s ease-out forwards;
+            }
+            .animate-shake {
+                animation: shake 0.5s;
+            }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&display=swap" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-treasure-dark to-gray-900 min-h-screen text-treasure-light font-adventure">
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+        <!-- 游戏标题 -->
+        <header class="text-center mb-8 animate-fade-in">
+            <h1 class="text-[clamp(2rem,5vw,3.5rem)] font-bold text-treasure-gold text-shadow mb-2">
+                <i class="fa fa-map-signs mr-3"></i>神秘寻宝之旅
+            </h1>
+            <p class="text-gray-300 text-lg">跟随线索，穿越险境，寻找传说中的宝藏</p>
+        </header>
+
+        <!-- 游戏状态显示 -->
+        <div class="bg-black/40 backdrop-blur-sm rounded-xl p-6 mb-8 border border-treasure-brown/30 shadow-xl">
+            <div id="status-container" class="min-h-[100px] text-lg leading-relaxed">
+                <p class="text-center text-gray-400">准备开始冒险...</p>
+            </div>
+        </div>
+
+        <!-- 游戏场景展示 -->
+        <div class="relative rounded-xl overflow-hidden mb-8 h-[300px] md:h-[400px] border-2 border-treasure-gold/50 shadow-[0_0_15px_rgba(212,175,55,0.3)]">
+            <div id="scene-container" class="w-full h-full bg-cover bg-center transition-all duration-1000 ease-in-out" style="background-image: url('https://picsum.photos/id/1018/1200/800');">
+                <!-- 场景图片会通过JS动态更改 -->
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+            </div>
+            <div id="action-indicator" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-treasure-gold text-5xl opacity-0 transition-opacity duration-500">
+                <i class="fa fa-compass animate-spin"></i>
+            </div>
+        </div>
+
+        <!-- 游戏控制 -->
+        <div class="flex flex-col sm:flex-row justify-center gap-4 mb-8">
+            <button id="start-btn" class="bg-treasure-gold hover:bg-treasure-gold/80 text-treasure-dark font-bold py-3 px-8 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-lg flex items-center justify-center">
+                <i class="fa fa-play mr-2"></i> 开始寻宝
+            </button>
+            <button id="reset-btn" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-8 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-lg flex items-center justify-center" disabled>
+                <i class="fa fa-refresh mr-2"></i> 重新开始
+            </button>
+        </div>
+
+        <!-- 进度条 -->
+        <div class="mb-8">
+            <div class="flex justify-between text-sm mb-1">
+                <span>开始</span>
+                <span>宝藏</span>
+            </div>
+            <div class="w-full bg-gray-700 rounded-full h-2.5">
+                <div id="progress-bar" class="bg-treasure-gold h-2.5 rounded-full w-0 transition-all duration-500"></div>
+            </div>
+        </div>
+
+        <!-- 日志区域 -->
+        <div class="bg-black/30 backdrop-blur-sm rounded-xl p-4 border border-gray-700/50">
+            <h2 class="text-treasure-gold text-xl mb-2 flex items-center">
+                <i class="fa fa-book mr-2"></i>冒险日志
+            </h2>
+            <div id="log-container" class="h-[150px] overflow-y-auto text-sm text-gray-300 space-y-1 p-2 font-mono">
+                <p class="text-gray-500">冒险尚未开始...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 宝藏地图API - 增加了新的情节
+        class TreasureMap {
+            // 获取初始线索
+            static getInitialClue() {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        resolve("在古老的图书馆里，你发现了一张泛黄的羊皮纸地图...");
+                    }, 1500);
+                });
+            }
+        
+            // 解码古代文字
+            static decodeAncientScript(clue) {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        if (!clue) {
+                            reject("没有线索可以解码!");
+                        }
+                        resolve("经过仔细研究，你解码了地图上的古代文字，指向了一座被遗忘的森林...");
+                    }, 2000);
+                });
+            }
+        
+            // 穿越危险森林
+            static traverseForest(location) {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.3) {
+                            reject("在森林中，你遭遇了凶猛的野兽，被迫撤退!");
+                        }
+                        resolve("你小心翼翼地穿越了森林，发现了一个古老的石门...");
+                    }, 2500);
+                });
+            }
+            
+            // 解开石门谜题
+            static solveStoneDoorPuzzle() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.4) {
+                            reject("你未能解开石门的谜题，门纹丝不动!");
+                        }
+                        resolve("凭借智慧，你解开了谜题，石门缓缓打开...");
+                    }, 2000);
+                });
+            }
+        
+            // 探索神庙
+            static exploreTemple() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.35) {
+                            reject("神庙内机关重重，你触发了陷阱!");
+                        }
+                        resolve("你避开了各种陷阱，在神庙深处发现了一个神秘的宝箱...");
+                    }, 3000);
+                });
+            }
+            
+            // 破解宝箱密码
+            static crackBoxCode() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.25) {
+                            reject("宝箱的密码过于复杂，你无法破解!");
+                        }
+                        resolve("经过不懈努力，你成功破解了宝箱的密码锁...");
+                    }, 2000);
+                });
+            }
+        
+            // 打开宝藏箱
+            static openTreasureBox() {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        resolve("恭喜!你打开了宝箱，找到了传说中的黄金宝藏!");
+                    }, 1500);
+                });
+            }
+        }
+
+        // 场景图片映射
+        const scenes = {
+            start: "https://picsum.photos/id/1018/1200/800", // 初始场景
+            library: "https://picsum.photos/id/24/1200/800", // 图书馆
+            forest: "https://picsum.photos/id/137/1200/800", // 森林
+            stoneDoor: "https://picsum.photos/id/29/1200/800", // 石门
+            temple: "https://picsum.photos/id/28/1200/800", // 神庙
+            treasureBox: "https://picsum.photos/id/175/1200/800", // 宝箱
+            treasure: "https://picsum.photos/id/119/1200/800", // 宝藏
+            failure: "https://picsum.photos/id/15/1200/800" // 失败场景
+        };
+
+        // DOM元素
+        const startBtn = document.getElementById('start-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const statusContainer = document.getElementById('status-container');
+        const sceneContainer = document.getElementById('scene-container');
+        const logContainer = document.getElementById('log-container');
+        const progressBar = document.getElementById('progress-bar');
+        const actionIndicator = document.getElementById('action-indicator');
+
+        // 状态变量
+        let isRunning = false;
+
+        // 更新日志
+        function updateLog(message) {
+            const logEntry = document.createElement('p');
+            logEntry.className = 'animate-fade-in';
+            logEntry.innerHTML = `<span class="text-treasure-gold">[${new Date().toLocaleTimeString()}]</span> ${message}`;
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+            
+            // 保持日志条目不超过20条
+            if (logContainer.children.length > 20) {
+                logContainer.removeChild(logContainer.firstChild);
+            }
+        }
+
+        // 更新状态显示
+        function updateStatus(message) {
+            const statusEntry = document.createElement('p');
+            statusEntry.className = 'animate-slide-up';
+            statusEntry.textContent = message;
+            statusContainer.innerHTML = '';
+            statusContainer.appendChild(statusEntry);
+            updateLog(message);
+        }
+
+        // 更新场景
+        function updateScene(sceneKey) {
+            sceneContainer.style.opacity = '0.5';
+            setTimeout(() => {
+                sceneContainer.style.backgroundImage = `url('${scenes[sceneKey]}')`;
+                sceneContainer.style.opacity = '1';
+            }, 500);
+        }
+
+        // 显示行动指示器
+        function showActionIndicator() {
+            actionIndicator.style.opacity = '1';
+        }
+
+        // 隐藏行动指示器
+        function hideActionIndicator() {
+            actionIndicator.style.opacity = '0';
+        }
+
+        // 使用async/await重写寻宝过程
+        async function findTreasureWithAsyncAwait() {
+            isRunning = true;
+            startBtn.disabled = true;
+            resetBtn.disabled = true;
+            progressBar.style.width = '0%';
+            
+            try {
+                // 初始场景
+                updateScene('start');
+                updateStatus('开始你的寻宝之旅吧...');
+                
+                // 步骤1: 获取初始线索
+                showActionIndicator();
+                updateStatus('正在寻找初始线索...');
+                const initialClue = await TreasureMap.getInitialClue();
+                progressBar.style.width = '15%';
+                updateScene('library');
+                updateStatus(initialClue);
+                hideActionIndicator();
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // 步骤2: 解码古代文字
+                showActionIndicator();
+                updateStatus('尝试解码古代文字...');
+                const decodedLocation = await TreasureMap.decodeAncientScript(initialClue);
+                progressBar.style.width = '30%';
+                updateScene('forest');
+                updateStatus(decodedLocation);
+                hideActionIndicator();
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // 步骤3: 穿越森林
+                showActionIndicator();
+                updateStatus('准备穿越危险的森林...');
+                const stoneDoorFound = await TreasureMap.traverseForest(decodedLocation);
+                progressBar.style.width = '45%';
+                updateScene('stoneDoor');
+                updateStatus(stoneDoorFound);
+                hideActionIndicator();
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // 步骤4: 解开石门谜题
+                showActionIndicator();
+                updateStatus('尝试解开石门上的谜题...');
+                const doorOpened = await TreasureMap.solveStoneDoorPuzzle();
+                progressBar.style.width = '60%';
+                updateScene('temple');
+                updateStatus(doorOpened);
+                hideActionIndicator();
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // 步骤5: 探索神庙
+                showActionIndicator();
+                updateStatus('小心翼翼地探索神庙...');
+                const treasureBoxFound = await TreasureMap.exploreTemple();
+                progressBar.style.width = '75%';
+                updateScene('treasureBox');
+                updateStatus(treasureBoxFound);
+                hideActionIndicator();
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // 步骤6: 破解宝箱密码
+                showActionIndicator();
+                updateStatus('尝试破解宝箱的密码...');
+                const codeCracked = await TreasureMap.crackBoxCode();
+                progressBar.style.width = '90%';
+                updateStatus(codeCracked);
+                hideActionIndicator();
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // 步骤7: 打开宝藏箱
+                showActionIndicator();
+                updateStatus('准备打开宝箱...');
+                const treasureFound = await TreasureMap.openTreasureBox();
+                progressBar.style.width = '100%';
+                updateScene('treasure');
+                updateStatus(treasureFound);
+                hideActionIndicator();
+                
+                // 成功动画效果
+                sceneContainer.classList.add('animate-pulse-slow');
+                statusContainer.classList.add('animate-float');
+                
+                updateLog("冒险成功完成！");
+            } catch (error) {
+                // 失败处理
+                updateScene('failure');
+                updateStatus(`<span class="text-red-500">任务失败: ${error}</span>`);
+                hideActionIndicator();
+                sceneContainer.classList.add('animate-shake');
+                setTimeout(() => {
+                    sceneContainer.classList.remove('animate-shake');
+                }, 500);
+                updateLog(`冒险失败: ${error}`);
+            } finally {
+                isRunning = false;
+                resetBtn.disabled = false;
+                startBtn.disabled = false;
+            }
+        }
+
+        // 重置游戏
+        function resetGame() {
+            statusContainer.innerHTML = '<p class="text-center text-gray-400">准备开始新的冒险...</p>';
+            updateScene('start');
+            progressBar.style.width = '0%';
+            sceneContainer.classList.remove('animate-pulse-slow', 'animate-shake');
+            statusContainer.classList.remove('animate-float');
+            updateLog("游戏已重置，准备开始新的冒险");
+        }
+
+        // 事件监听
+        startBtn.addEventListener('click', findTreasureWithAsyncAwait);
+        resetBtn.addEventListener('click', resetGame);
+
+        // 初始化日志
+        updateLog("游戏加载完成，点击开始按钮开始寻宝");
+    </script>
+</body>
+</html>
